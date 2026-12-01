@@ -207,36 +207,176 @@ class StatusSnapshotIntegrationTest < ActionDispatch::IntegrationTest
             assert_response :redirect
         end
     end
-    test "denies status access to students and guests" do
+    test "denies status access to students without an assigned team" do
         sign_out @user
 
         user = users(:two)
-
-        [:student, :guest].each do |role|
-            user.update_columns(
-            role: User.roles[role],
+        user.update_columns(
+            role: User.roles[:student],
             admin: false,
             temp_password_changed: true
-            )
+        )
 
-            sign_in user.reload
+        sign_in user.reload
 
-            get semester_status_path(@semester)
-            assert_redirected_to semesters_path
+        get semester_status_path(@semester)
+        assert_redirected_to teams_path
 
-            get semester_status_content_path(@semester)
-            assert_redirected_to semesters_path
+        get semester_status_content_path(@semester)
+        assert_response :forbidden
 
-            assert_no_enqueued_jobs(only: StatusSnapshotJob) do
+        assert_no_enqueued_jobs(only: StatusSnapshotJob) do
+            get semester_status_content_path(@semester),
+                params: { force_refresh: 1 }
+
+            assert_response :forbidden
+        end
+    end
+
+    test "denies status access to guests" do
+        sign_out @user
+
+        user = users(:two)
+        user.update_columns(
+            role: User.roles[:guest],
+            admin: false,
+            temp_password_changed: true
+        )
+
+        sign_in user.reload
+
+        get semester_status_path(@semester)
+        assert_redirected_to semesters_path
+
+        get semester_status_content_path(@semester)
+        assert_redirected_to semesters_path
+
+        assert_no_enqueued_jobs(only: StatusSnapshotJob) do
             get semester_status_content_path(@semester),
                 params: { force_refresh: 1 }
 
             assert_redirected_to semesters_path
-            end
-
-            sign_out user
         end
     end
+
+    test "allows assigned students to access their team status page" do
+        sign_out @user
+
+        user = users(:two)
+        user.update_columns(
+            role: User.roles[:student],
+            admin: false,
+            temp_password_changed: true
+        )
+
+        students(:one).update!(
+            user: user,
+            semester: @semester
+        )
+
+        sign_in user.reload
+
+        get semester_status_path(@semester)
+
+        assert_response :success
+        assert_select "h2", text: "Team Status"
+        assert_select "a", text: "Update Cached Status Data", count: 0
+        assert_select "a", text: "Manage Sprint Dates", count: 0
+    end
+
+    test "prevents students from accessing unrelated semester status" do
+        sign_out @user
+
+        user = users(:two)
+        user.update_columns(
+            role: User.roles[:student],
+            admin: false,
+            temp_password_changed: true
+        )
+
+        students(:one).update!(
+            user: user,
+            semester: @semester
+        )
+
+        sign_in user.reload
+
+        other_semester = semesters(:two)
+
+        get semester_status_path(other_semester)
+        assert_redirected_to teams_path
+
+        get semester_status_content_path(other_semester)
+        assert_response :forbidden
+
+        assert_no_enqueued_jobs(only: StatusSnapshotJob) do
+            get semester_status_content_path(other_semester),
+                params: { force_refresh: 1 }
+
+            assert_response :forbidden
+        end
+    end
+
+
+    test "restricts student status content to assigned teams without scheduling refresh" do
+        sign_out @user
+
+        user = users(:two)
+        user.update_columns(
+            role: User.roles[:student],
+            admin: false,
+            temp_password_changed: true
+        )
+
+        students(:one).update!(
+            user: user,
+            semester: @semester
+        )
+
+        assigned_team = teams(:one)
+        assigned_team.update!(name: "Assigned Test Team")
+
+        other_team = teams(:two)
+        other_team.update!(
+            semester: @semester,
+            name: "Unassigned Test Team"
+        )
+
+        sign_in user.reload
+
+        Rails.stub(:cache, @cache) do
+            assert_no_enqueued_jobs(only: StatusSnapshotJob) do
+                get semester_status_content_path(@semester)
+
+                assert_response :success
+                assert_select '[data-status-content-ready="1"]'
+                assert_select '[data-status-refreshing="0"]'
+
+                assert_select "option[value='#{assigned_team.id}']",
+                    text: assigned_team.name
+
+                assert_select "option[value='#{other_team.id}']",
+                    text: other_team.name,
+                    count: 0
+
+                assert_no_match other_team.name, response.body
+                assert_select "#sponsor-modals-container", count: 0
+            end
+
+            assert_no_enqueued_jobs(only: StatusSnapshotJob) do
+                get semester_status_content_path(@semester),
+                    params: { force_refresh: 1 }
+
+                assert_response :success
+                assert_select '[data-status-refreshing="0"]'
+                assert_no_match other_team.name, response.body
+            end
+
+            assert_nil @coordinator.snapshot
+            refute @coordinator.refreshing?
+        end
+    end
+
     test "displays synchronous snapshot prompt without scheduling a job" do
         previous_value = ENV["STATUS_BACKGROUND_ENABLED"]
         ENV["STATUS_BACKGROUND_ENABLED"] = "false"

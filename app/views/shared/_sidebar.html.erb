@@ -16,7 +16,7 @@
 
   <nav class="app-sidebar__group" aria-label="Main sections">
 
-    <% if current_user.role == "admin" %>
+    <% if current_user.role == "admin" || current_user.ta? %>
 
       <%= nav_link_to "Semesters", semesters_path,
         class: "app-sidebar__link",
@@ -66,7 +66,7 @@
 
     <% end %>
 
-    <% if current_user.role == "admin" || current_user.student? %>
+    <% if current_user.role == "admin" || current_user.ta? || current_user.student? %>
 
       <%= nav_link_to "Status", status_page_path,
         class: "app-sidebar__link",

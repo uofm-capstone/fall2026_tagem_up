@@ -31,9 +31,7 @@ class SemestersController < ApplicationController
     :select,
     :sponsor_responses,
     :upload_sponsor_csv,
-    :sponsor_response_details,
-    :status,
-    :status_content
+    :sponsor_response_details
   ]
 
   skip_before_action :check_admin, only: [
@@ -359,7 +357,7 @@ end
       return student_status
     end
 
-    check_admin
+    check_ta_or_admin
     return if performed?
 
     @semester = Semester.find_by(id: params[:id])
@@ -410,10 +408,10 @@ private :student_status
       return student_status_content
     end
 
-    check_admin
+    check_ta_or_admin
     return if performed?
 
-  @semester = Semester.find_by(id: params[:id])
+    @semester = Semester.find_by(id: params[:id])
     return head :not_found unless @semester
 
     session[:last_viewed_semester_id] = @semester.id
