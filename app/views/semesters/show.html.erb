@@ -2,62 +2,100 @@
   title: "Semester Overview",
   subtitle: @semester.name_for_select %>
 
-  <div class="container mt-3 semesters-show">
-    <div class="d-flex">
-      <div class="main-content">
+<div class="container mt-3 semesters-show">
+  <div class="d-flex">
+    <div class="main-content">
 
-        <!-- Warning for No Student CSV Uploaded -->
-        <% unless @semester.student_csv.attached? %>
-          <div class="d-flex justify-content-center mt-4 mb-4">
-            <div class="card w-100 border-danger">
-              <div class="card-body bg-danger text-white">
-                <p class="card-text text-center">
-                  <strong>Attention:</strong> No Student CSV has been uploaded for this semester. Please upload the student CSV to display the data.
-                </p>
-              </div>
+      <!-- Warning for No Student CSV Uploaded -->
+      <% if !current_user.student? && !@semester.student_csv.attached? %>
+        <div class="d-flex justify-content-center mt-4 mb-4">
+          <div class="card w-100 border-danger">
+            <div class="card-body bg-danger text-white">
+              <p class="card-text text-center">
+                <strong>Attention:</strong> No Student CSV has been uploaded for this semester. Please upload the student CSV to display the data.
+              </p>
             </div>
           </div>
-        <% end %>
+        </div>
+      <% end %>
 
         <section class="semesters-status__section mt-4 text-center">
-            <h2 class="semesters-status__title">Team Status</h2>
-            <% if current_user&.admin? || current_user&.ta? %>
-              <div class="mb-2 d-flex justify-content-center gap-2">
-                <%= link_to "Update Cached Status Data",
-                  semester_status_path(@semester, force_refresh: 1, debug: params[:debug]),
-                  class: "btn btn-sm btn-outline-primary" %>
-                <%= link_to "Manage Sprint Dates",
-                  semester_sprints_path(@semester),
-                  class: "btn btn-sm btn-outline-secondary" %>
-              </div>
-              <div class="text-muted small">
-              </div>
-            <% end %>
-            <div class="alert alert-info semesters-status__loading" role="status" id="status-load-panel" style="opacity:1 !important; visibility:visible !important; transition:none !important;">
-              <div class="mb-2">Loading status metrics from GitHub. This page is ready while data loads.</div>
-              <div class="d-flex align-items-center justify-content-center gap-2">
-                <div class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true" id="status-load-spinner"></div>
-                <strong id="status-load-text">Fetching Kanban + GitHub data...</strong>
-              </div>
-              <small id="status-load-elapsed" class="d-block mt-2" style="color:#1e3a52;">Elapsed: 0s</small>
-            </div>
-        </section>
+          <h2 class="semesters-status__title">Team Status</h2>
 
-        <%= turbo_frame_tag "semester-status-content",
-          data: { status_src: semester_status_content_path(@semester, debug: params[:debug]) } do %>
-          <div class="text-center text-muted py-3" id="status-frame-placeholder">
-            Status request started. Waiting for server response...
+          <% if current_user&.admin? || current_user&.ta? %>
+            <div class="mb-2 d-flex justify-content-center gap-2">
+              <%= link_to "Update Cached Status Data",
+                semester_status_path(@semester, force_refresh: 1, debug: params[:debug]),
+                class: "btn btn-sm btn-outline-primary" %>
+
+              <%= link_to "Manage Sprint Dates",
+                semester_sprints_path(@semester),
+                class: "btn btn-sm btn-outline-secondary" %>
+
+              <% if flash[:notice].to_s.downcase.include?("snapshot") %>
+                <span class="badge text-bg-info align-self-center">
+                  Snapshot update requested
+                </span>
+              <% end %>
+            </div>
+
+            <div class="text-muted small">
+            </div>
+          <% end %>
+
+        <div class="alert alert-info semesters-status__loading"
+             role="status"
+             id="status-load-panel"
+             style="opacity:1 !important; visibility:visible !important; transition:none !important;">
+
+          <div class="mb-2">
+            Loading status metrics from GitHub. This page is ready while data loads.
           </div>
-        <% end %>
-      </div>
+
+          <div class="d-flex align-items-center justify-content-center gap-2">
+            <div class="spinner-border spinner-border-sm text-primary"
+                 role="status"
+                 aria-hidden="true"
+                 id="status-load-spinner">
+            </div>
+
+            <strong id="status-load-text">
+              Fetching Kanban + GitHub data...
+            </strong>
+          </div>
+
+          <small id="status-load-elapsed"
+                 class="d-block mt-2"
+                 style="color:#1e3a52;">
+            Elapsed: 0s
+          </small>
+        </div>
+      </section>
+
+      <%= turbo_frame_tag "semester-status-content",
+        data: {
+          status_src: semester_status_content_path(
+            @semester,
+            debug: params[:debug]
+          )
+        } do %>
+
+        <div class="text-center text-muted py-3"
+             id="status-frame-placeholder">
+          Status request started. Waiting for server response...
+        </div>
+
+      <% end %>
+
     </div>
   </div>
+</div>
 
-  <%= javascript_include_tag 'survey_page/survey_scroll_navigation' %>
-  <%= javascript_include_tag 'survey_page/survey_page_expanding_cols' %>
-  <%= javascript_include_tag 'octokit', type: "module" %>
+<%= javascript_include_tag 'survey_page/survey_scroll_navigation' %>
+<%= javascript_include_tag 'survey_page/survey_page_expanding_cols' %>
+<%= javascript_include_tag 'octokit', type: "module" %>
 
-  <script>
+<script>
     // Initialise tooltips + sprint filter (for both normal and Turbo loads)
     function initTooltipsAndSprintFilter() {
       // Tooltips
