@@ -136,17 +136,18 @@
                     target: '_blank',
                     rel: 'noopener' %>
 
-                  <%= link_to 'Client Notes', team.client_notes_url,
-                    class: class_names(
-                      "btn btn-outline-secondary btn-sm link-button",
-                      "missing" => team.client_notes_url.blank?,
-                      "available" => !team.client_notes_url.blank?
-                    ),
-                    target: '_blank',
-                    rel: 'noopener' %>
+                  <% if team.client_notes_url.present? %>
+                    <%= link_to 'Client Notes', team.client_notes_url,
+                      class: "btn btn-outline-secondary btn-sm link-button available",
+                      target: "_blank",
+                      rel: "noopener noreferrer" %>
+                  <% else %>
+                    <span class="btn btn-outline-secondary btn-sm link-button missing">
+                      Client Notes
+                    </span>
+                  <% end %>
 
                 </div>
-
               </div>
             </td>
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.0].define(version: 2026_04_14_194751) do
+ActiveRecord::Schema[7.0].define(version: 2026_12_01_043331) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -135,6 +135,7 @@ ActiveRecord::Schema[7.0].define(version: 2026_04_14_194751) do
     t.string "timesheet_url"
     t.string "project_board_url"
     t.string "client_notes_url"
+    t.datetime "client_notes_updated_at"
     t.index ["semester_id"], name: "index_teams_on_semester_id"
   end
 
