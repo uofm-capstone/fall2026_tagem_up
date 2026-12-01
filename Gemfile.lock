@@ -381,12 +381,14 @@ DEPENDENCIES
   jbuilder
   jquery-rails
   levenshtein
+  nokogiri (~> 1.16.4)
   octokit (= 9.1.0)
   pg (~> 1.1)
   puma (~> 5.0)
   rails (~> 7.0.4, >= 7.0.4.2)
   rails-erd
   redis (~> 5.0)
+  rubyzip (~> 2.3.2)
   selenium-webdriver
   sendgrid-ruby
   smarter_csv

@@ -31,6 +31,10 @@ gem "dotenv"
 gem "octokit", "9.1.0"
 gem "redis", "~> 5.0"
 
+# Client meeting notes document extraction
+gem "rubyzip", "~> 2.3.2"
+gem "nokogiri", "~> 1.16.4"
+
 # Use Redis adapter to run Action Cable in production
 # gem "redis", "~> 4.0"
 
