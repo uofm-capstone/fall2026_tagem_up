@@ -25,15 +25,9 @@ class SemestersController < ApplicationController
 
   before_action :set_semester, only: [:show, :edit, :update, :destroy, :sponsor_responses, :upload_sponsor_csv, :sponsor_response_details]
   before_action :check_ownership, only: [:destroy]
-<<<<<<< HEAD
-  before_action :check_ta_or_admin, only: [:index, :show, :status,:sponsor_responses, :upload_sponsor_csv, :sponsor_response_details]
-  before_action :check_admin, except: [:index, :show, :status,:sponsor_responses, :upload_sponsor_csv, :sponsor_response_details]
-  skip_before_action :check_admin, only: [:sponsor_responses, :upload_sponsor_csv, :sponsor_response_details]
-=======
   before_action :check_admin
   before_action :check_ta_or_admin, only: [:sponsor_responses, :upload_sponsor_csv, :sponsor_response_details]
   skip_before_action :check_admin, only: [:sponsor_responses,:upload_sponsor_csv,:sponsor_response_details,:status,:status_content]
->>>>>>> origin/main
 
   # --------------------------------------------------------
   # SETUP & AUTHORIZATION HELPERS
@@ -363,21 +357,12 @@ end
   # --------------------------------------------------------
 
   # Displays semester progress status for all teams/sprints.
+  
   def status
-    if current_user.student?
-      return student_status
-    end
-
-    check_admin
-    return if performed?
+    return student_status if current_user.student?
 
     @semester = Semester.find_by(id: params[:id])
     return redirect_to(semesters_path) unless @semester
-
-    if current_user.ta? &&
-      !current_user.assigned_teams.exists?(semester_id: @semester.id)
-      return redirect_to(semesters_path, alert: "You are not assigned to any teams in this semester.")
-    end
 
     if ActiveModel::Type::Boolean.new.cast(params[:force_refresh])
       session[:status_force_refresh_once] = true
@@ -391,6 +376,7 @@ end
     session[:last_viewed_semester_id] = @semester.id
     render :show
   end
+
 
   def student_status
   student = current_user.student
@@ -424,8 +410,6 @@ private :student_status
       return student_status_content
     end
 
-    check_admin
-    return if performed?
 
   @semester = Semester.find_by(id: params[:id])
     return head :not_found unless @semester

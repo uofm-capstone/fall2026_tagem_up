@@ -1,3 +1,20 @@
+<!-- Team Filter -->
+<% if current_user.ta? || current_user.admin? %>
+  <div class="mb-3">
+    <label for="team-filter" class="form-label fw-bold">Team:</label>
+
+    <select id="team-filter" class="form-select w-auto mx-auto">
+      <option value="all">All Teams</option>
+
+      <% teams.each do |team| %>
+        <option value="<%= team.id %>">
+          <%= team.name %>
+        </option>
+      <% end %>
+    </select>
+  </div>
+<% end %>
+
 <!-- Sprint + Rubric Stage Filters -->
 <div class="text-center mb-3 semesters-status__filters">
 

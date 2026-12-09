@@ -5,7 +5,7 @@ class TeamsController < ApplicationController
   load_and_authorize_resource class: Team
 
   
-  #play around with this for ta access
+  
   def index
     if current_user.student?
       @teams = current_user.student ? current_user.student.teams : Team.none
@@ -154,14 +154,6 @@ class TeamsController < ApplicationController
 
   def set_team
     @team = Team.find(params[:id])
-
-    if current_user.ta? &&
-      !current_user.assigned_teams.exists?(
-        id: @team.id,
-        semester_id: session[:last_viewed_semester_id]
-      )
-      raise CanCan::AccessDenied
-    end
   end
 
   def team_params

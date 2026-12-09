@@ -61,9 +61,8 @@ class Ability
 
         can :read, Semester
 
-        # Team access: only teams assigned to this TA
-        can :read, Team, user_teams: { user_id: user.id }
-        can :modify, Team, user_teams: { user_id: user.id }
+        can :read, Team
+        can :modify, Team
 
         # Allow TAs to create teams
         can :create, Team
