@@ -47,8 +47,7 @@ class Ability
       if user.student?
         can :read, Semester
         can :read, Sprint
-        can :read, Student, user_id: user.id  # Students can only view their own student record
-        can :read, Team, students: { user_id: user.id }  #Students can only view teams they belong to
+        can :read, Team, student_teams: { student: { user_id: user.id } } # Students can view teams they belong to
         can :read, Repository
       end
 

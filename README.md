@@ -8,6 +8,8 @@
 * Client Meeting Notes: https://livememphis.sharepoint.com/:w:/r/sites/Team-CapstoneTAGProject/_layouts/15/Doc.aspx?action=edit&sourcedoc=%7Bd070c83f-78ac-4816-a82c-af1cc37974be%7D&wdExp=TEAMS-TREATMENT&web=1
 
 * Sprint 2 Demo Day Presentation https://livememphis.sharepoint.com/:p:/r/sites/Team-CapstoneTAGProject/_layouts/15/Doc.aspx?action=edit&sourcedoc=%7B9562080c-eda3-470b-b153-4bede9a3fed2%7D&wdExp=TEAMS-TREATMENT&web=1
+  
+* Sprint 3 Demo Day Presentation https://livememphis.sharepoint.com/:p:/r/sites/Team-CapstoneTAGProject/_layouts/15/Doc.aspx?action=editNew&sourcedoc=%7B1169b17c-8b7e-4531-bd51-14ea489cacd8%7D&wdExp=TEAMS-TREATMENT&web=1
 
 
 # Team The Bugvengers Fall Semester Documents
@@ -25,7 +27,7 @@
 TAG is a web-based application designed to assist professors and teaching assistants in evaluating and grading students. With this application, you can manage grading student an client survey survey's served by Qualtrics (and more features to come).
 
 # Google Cloud Link
-https://tag-app-service-1081269285897.us-central1.run.app/
+[https://tag-app-service-1081269285897.us-central1.run.app/](https://tagem-up-195002336622.us-central1.run.app/users/sign_in)
 This application is built on Ruby on Rails web framework.
 
 ## Prerequisites

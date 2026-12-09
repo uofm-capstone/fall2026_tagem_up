@@ -25,9 +25,15 @@ class SemestersController < ApplicationController
 
   before_action :set_semester, only: [:show, :edit, :update, :destroy, :sponsor_responses, :upload_sponsor_csv, :sponsor_response_details]
   before_action :check_ownership, only: [:destroy]
+<<<<<<< HEAD
   before_action :check_ta_or_admin, only: [:index, :show, :status,:sponsor_responses, :upload_sponsor_csv, :sponsor_response_details]
   before_action :check_admin, except: [:index, :show, :status,:sponsor_responses, :upload_sponsor_csv, :sponsor_response_details]
   skip_before_action :check_admin, only: [:sponsor_responses, :upload_sponsor_csv, :sponsor_response_details]
+=======
+  before_action :check_admin
+  before_action :check_ta_or_admin, only: [:sponsor_responses, :upload_sponsor_csv, :sponsor_response_details]
+  skip_before_action :check_admin, only: [:sponsor_responses,:upload_sponsor_csv,:sponsor_response_details,:status,:status_content]
+>>>>>>> origin/main
 
   # --------------------------------------------------------
   # SETUP & AUTHORIZATION HELPERS
@@ -47,8 +53,8 @@ class SemestersController < ApplicationController
 
   # Restricts accessing semesters to admin users.
   def check_admin
-    unless current_user.admin?
-      redirect_to root_path(flash[:alert] = "You are not authorized to access this page.")
+    unless current_user.role == "admin"
+      redirect_to root_path, alert: "You are not authorized to access this page."
     end
   end
 
@@ -358,6 +364,13 @@ end
 
   # Displays semester progress status for all teams/sprints.
   def status
+    if current_user.student?
+      return student_status
+    end
+
+    check_admin
+    return if performed?
+
     @semester = Semester.find_by(id: params[:id])
     return redirect_to(semesters_path) unless @semester
 
@@ -368,7 +381,11 @@ end
 
     if ActiveModel::Type::Boolean.new.cast(params[:force_refresh])
       session[:status_force_refresh_once] = true
-      return redirect_to semester_status_path(@semester, debug: params[:debug]), notice: "Status snapshot update requested."
+
+      return redirect_to semester_status_path(
+        @semester,
+        debug: params[:debug]
+      ), notice: "Status snapshot update requested."
     end
 
     session[:last_viewed_semester_id] = @semester.id
@@ -376,46 +393,41 @@ end
   end
 
   def student_status
-    @semester = Semester.find_by(id: params[:id])
-    return redirect_to(semesters_path) unless @semester
+  student = current_user.student
 
-    @student = current_user.student
-
-    unless current_user.student? && @student.present?
-      return redirect_to(root_path, alert: "Student account not found.")
-    end
-
-    @teams = @student.teams.where(semester_id: @semester.id).includes(:students)
-
-    unless @teams.exists?
-      return render :student_status
-    end
-
-    @force_github_refresh = false
-    @show_github_inspector = false
-
-    @sprints = @semester.sprints.order(:start_date)
-    build_status_payload!
-
-    # Keep only the logged-in student's team(s).
-    @teams = @teams.to_a
-    team_ids = @teams.map(&:id)
-
-    @team_sprint_metrics.select! { |team_id, _| team_ids.include?(team_id) }
-    @status_metrics.select! { |team_id, _| team_ids.include?(team_id) }
-    @team_overview_by_id.select! { |team_id, _| team_ids.include?(team_id) }
-
-    # Keep only this student's individual metrics within those teams.
-    @status_metrics.each do |team_id, student_metrics|
-      @status_metrics[team_id] = student_metrics.slice(@student.id)
-    end
-
-    render :student_status
+  unless student
+    return redirect_to teams_path,
+      alert: "No student profile has been assigned to your account."
   end
+
+  @teams = student.teams.where(
+    semester_id: params[:id]
+  )
+
+  if @teams.empty?
+    return redirect_to teams_path,
+      alert: "You do not have a team assigned in this semester."
+  end
+
+  @semester = Semester.find(params[:id])
+
+  session[:last_viewed_semester_id] = @semester.id
+
+  render :show
+end
+
+private :student_status
 
   # Returns heavy status content after shell has rendered.
   def status_content
-    @semester = Semester.find_by(id: params[:id])
+    if current_user.student?
+      return student_status_content
+    end
+
+    check_admin
+    return if performed?
+
+  @semester = Semester.find_by(id: params[:id])
     return head :not_found unless @semester
 
     session[:last_viewed_semester_id] = @semester.id
@@ -650,28 +662,50 @@ end
 
   private
 
-  def parse_sponsor_csv(attachment: nil)
-    target_attachment = attachment || @semester.client_csv
-    return { rows: [], full_questions: {}, errors: ["No sponsor CSV attached."] } unless target_attachment&.attached?
+  def student_status_content
+  student = current_user.student
 
-    target_attachment.open do |temp_client|
-      CSVSurveyParserService.new(file: temp_client).parse
-    end
-  rescue StandardError => e
-    Rails.logger.error("Sponsor CSV parse failed for semester #{@semester.id}: #{e.class} - #{e.message}")
-    { rows: [], full_questions: {}, errors: ["Unable to parse sponsor CSV."] }
+  return head :forbidden unless student
+
+  @semester = Semester.find_by(id: params[:id])
+
+  return head :not_found unless @semester
+
+  @teams = student.teams.where(
+    semester_id: @semester.id
+  ).includes(:students)
+
+  return head :forbidden if @teams.empty?
+
+  @sprints = @semester.sprints.order(:start_date)
+  @sprint_list = @sprints.map(&:name)
+
+  @service = GithubService.new(user: current_user)
+  @force_github_refresh = false
+  @show_github_inspector = false
+
+  @team_sprint_metrics = {}
+  @status_metrics = {}
+  @team_overview_by_id = {}
+  @sponsor_csv_attached = {}
+
+  @teams.each do |team|
+    payload = build_team_status_payload(team)
+
+    @team_sprint_metrics[team.id] =
+      payload[:team_sprint_metrics]
+
+    @status_metrics[team.id] =
+      payload[:status_metrics]
+
+    @team_overview_by_id[team.id] =
+      payload[:team_status_overview]
   end
 
-  def sponsor_attachment_name_for_sprint(sprint_number)
-    case sprint_number.to_s
-    when "2"
-      :sponsor_csv_sprint_2
-    when "3"
-      :sponsor_csv_sprint_3
-    when "4"
-      :sponsor_csv_sprint_4
-    end
-  end
+  response.headers["Cache-Control"] = "no-store"
+
+  render partial: "semesters/status_content"
+end
 
   # Executes parse + LLM summary generation through SponsorSummaryService.
   # Summary storage is handled separately in session-scoped cache helpers.
@@ -1127,7 +1161,8 @@ end
       (pr_score * GITHUB_SCORE_WEIGHTS[:pr]) +
       (review_score * GITHUB_SCORE_WEIGHTS[:review])
     ).round(1)
-    github_band = if assigned_card_count.zero? && !has_non_kanban_github_data
+    github_band = if !github_student_metrics[:data_available] ||
+                    (assigned_card_count.zero? && !has_non_kanban_github_data)
       "No Data"
     else
       github_band_for(github_score)
@@ -1301,8 +1336,8 @@ end
     return empty_team_github_metrics(missing_data_flags: ["repo_missing"]) if repo.blank?
     return empty_team_github_metrics(repo: repo, missing_data_flags: ["token_unavailable"]) unless team_service.available?
 
-    start_date = sprint.start_date || Date.current.beginning_of_month
-    end_date = sprint.end_date || Date.current.end_of_month
+    start_date = (sprint.start_date || Date.current.beginning_of_month).beginning_of_day
+    end_date = (sprint.end_date || Date.current.end_of_month).end_of_day
     fallback_end_date = end_date.respond_to?(:to_date) ? end_date.to_date : Date.current
     fallback_start_date = fallback_end_date - 180.days
 
@@ -1411,8 +1446,8 @@ end
     return empty_team_github_metrics(missing_data_flags: ["repo_missing"]) if repo.blank?
     return empty_team_github_metrics(repo: repo, missing_data_flags: ["token_unavailable"]) unless team_service.available?
 
-    start_date = sprint.start_date || Date.current.beginning_of_month
-    end_date = sprint.end_date || Date.current.end_of_month
+    start_date = (sprint.start_date || Date.current.beginning_of_month).beginning_of_day
+    end_date = (sprint.end_date || Date.current.end_of_month).end_of_day
     fallback_end_date = end_date.respond_to?(:to_date) ? end_date.to_date : Date.current
     fallback_start_date = fallback_end_date - 180.days
 
@@ -1440,8 +1475,8 @@ end
                        lookup_user_metric(fallback_last_commit_at_by_user, username)
 
       per_student[username] = {
-        data_available: true,
-        missing_data_flags: [],
+        data_available: false,
+        missing_data_flags: Array(missing_data_flags),
         last_commit_at: last_commit_at,
         cbp: { commit_count: 0, lines_added: 0, lines_removed: 0, lines_changed: 0 },
         pr: { opened_count: 0, merged_count: 0, open_count: 0, avg_merge_hours: 0.0 },
@@ -1450,7 +1485,7 @@ end
     end
 
     {
-      data_available: true,
+      data_available: false,
       repo: repo,
       cbp: { total_commits: 0, total_lines_changed: 0, active_contributors: 0 },
       pr: { opened_count: 0, merged_count: 0, open_count: 0, avg_merge_hours: 0.0 },

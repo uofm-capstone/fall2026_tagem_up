@@ -7,39 +7,21 @@ class TeamsController < ApplicationController
   
   #play around with this for ta access
   def index
-    if current_user.ta?
-      # Get the semester associated with the TA's assigned teams.
-      @current_semester = current_user.assigned_teams
-                                      .joins(:semester)
-                                      .first&.semester
-
-      if @current_semester
-        session[:last_viewed_semester_id] = @current_semester.id
-      end
-
-      @teams = current_user.assigned_teams
-                          .where(semester_id: @current_semester&.id)
-
-      @students = Student.joins(:teams)
-                        .where(teams: { id: @teams.select(:id) })
-                        .distinct
-                        .order(:full_name)
-
-    elsif current_user.student?
-      @current_semester = Semester.find_by(
-        id: session[:last_viewed_semester_id]
-      )
+    if current_user.student?
       @teams = current_user.student ? current_user.student.teams : Team.none
-      @students = Student.none
 
+      @students = Student.joins(:student_teams)
+                         .where(student_teams: { team_id: @teams.select(:id) })
+                         .distinct
+                         .order(:full_name)
     else
-      @current_semester = Semester.find_by(
-        id: session[:last_viewed_semester_id]
-      )
-      @teams = Team.where(semester_id: @current_semester&.id)
       @students = Student.where(
-        semester_id: @current_semester&.id
+        semester_id: session[:last_viewed_semester_id]
       ).order(:full_name)
+
+      @teams = Team.where(
+        semester_id: session[:last_viewed_semester_id]
+      )
     end
 
     @team = Team.new
@@ -126,7 +108,9 @@ class TeamsController < ApplicationController
   end
   
   def update
-    if @team.update(team_params)
+  attributes = team_params
+  attributes.delete(:github_token) if attributes[:github_token].blank?
+  if @team.update(attributes)
       redirect_to teams_path, notice: 'Team was successfully updated.'
     else
       @current_semester = session[:last_viewed_semester_id]
