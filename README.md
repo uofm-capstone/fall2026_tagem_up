@@ -11,6 +11,13 @@
   
 * Sprint 3 Demo Day Presentation https://livememphis.sharepoint.com/:p:/r/sites/Team-CapstoneTAGProject/_layouts/15/Doc.aspx?action=editNew&sourcedoc=%7B1169b17c-8b7e-4531-bd51-14ea489cacd8%7D&wdExp=TEAMS-TREATMENT&web=1
 
+## Future Work and Project Handoff
+
+The following document outlines recommended improvements,
+unfinished features, and potential areas of development
+for future TAG 'Em Up capstone teams.
+
+- [Future Works – Fall 2026](https://livememphis.sharepoint.com/:w:/s/Team-CapstoneTAGProject/cQpZfJmhfzetS6sX6wkAbF0LEgUBgVxWZi0NvpXb2T06qrlM_A)
 
 # Team The Bugvengers Fall Semester Documents
 * Timesheet: https://docs.google.com/spreadsheets/d/1ldVO4Gvr_2aZjupZg9wW69blvqsRB30c2dRBAY0WZQE/edit?usp=sharing
