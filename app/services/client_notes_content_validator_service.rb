@@ -23,6 +23,15 @@ class ClientNotesContentValidatorService
 
     technical: /\b(?:deploy\w*|databases?|apis?|interfaces?|repositor(?:y|ies)|test\w*|implement\w*|design\w*|bugs?|errors?|functionality|dashboards?)\b/i
   }.freeze
+  MEETING_ATTEMPT_PATTERNS = [
+    /\b(?:attempted|tried)\s+to\s+(?:contact|reach(?:\s+out)?|meet|schedule|reschedule)\b/i,
+    /\b(?:contacted|emailed|called|messaged|reached\s+out\s+to)\b/i,
+    /\b(?:sent|submitted)\s+(?:an?\s+)?(?:email|message|meeting\s+request|meeting\s+invitation|invitation)\b/i
+  ].freeze
+  MEETING_ATTEMPT_EXCLUSION_PATTERNS = [
+    /\b(?:never|not|didn't|did\s+not|haven't|have\s+not|hadn't|had\s+not)\s+(?:attempt(?:ed)?|try|tried|contact(?:ed)?|email(?:ed)?|call(?:ed)?|message(?:d)?|reach(?:ed)?|send|sent|schedul(?:e|ed)|reschedul(?:e|ed))\b/i,
+    /\bif\s+(?:we|i|they|the\s+team)\s+(?:contact(?:ed)?|email(?:ed)?|call(?:ed)?|message(?:d)?|reach(?:ed)?|attempt(?:ed)?|try|tried|send|sent|schedul(?:e|ed)|reschedul(?:e|ed))\b/i
+  ].freeze
 
 
 
@@ -69,6 +78,12 @@ class ClientNotesContentValidatorService
         qualification_path = :standard
       elsif concise_entry?(metrics, activity_signals)
         qualification_path = :concise
+      elsif meeting_attempt_entry?(metrics, context_signals)
+        qualification_path = :meeting_attempt
+
+        unless activity_signals.include?(:meeting_coordination)
+          activity_signals << :meeting_coordination
+        end
       else
         if metrics[:word_count] < MIN_CONCISE_WORD_COUNT
           reasons << :insufficient_content
@@ -133,6 +148,30 @@ class ClientNotesContentValidatorService
     metrics[:word_count] >= MIN_CONCISE_WORD_COUNT &&
       metrics[:unique_word_count] >= MIN_CONCISE_UNIQUE_WORD_COUNT &&
       activity_signals.size >= MIN_CONCISE_ACTIVITY_SIGNALS
+  end
+
+  def meeting_attempt_entry?(metrics, context_signals)
+    return false if metrics[:word_count] <
+      MIN_CONCISE_WORD_COUNT
+
+    return false if metrics[:unique_word_count] <
+      MIN_CONCISE_UNIQUE_WORD_COUNT
+
+    return false unless context_signals.include?(:stakeholder)
+
+    normalized = normalize_content(@entry[:content])
+
+    return false unless normalized.match?(
+      /\b(?:meet\w*|schedul\w*|reschedul\w*|appointment\w*)\b/i
+    )
+
+    return false if MEETING_ATTEMPT_EXCLUSION_PATTERNS.any? do |pattern|
+      normalized.match?(pattern)
+    end
+
+    MEETING_ATTEMPT_PATTERNS.any? do |pattern|
+      normalized.match?(pattern)
+    end
   end
 
 
