@@ -34,10 +34,15 @@ class ClientNotesEntryParserService
           end_position: paragraph[:position],
           paragraphs: []
         }
+
+      elsif date_like_heading?(paragraph[:text])
+        entries << finalize_entry(current_entry) if current_entry
+        current_entry = nil
       elsif current_entry
         current_entry[:paragraphs] << paragraph
         current_entry[:end_position] = paragraph[:position]
       end
+
     end
 
     entries << finalize_entry(current_entry) if current_entry
@@ -55,6 +60,17 @@ class ClientNotesEntryParserService
         .join("\n")
     )
   end
+
+
+  def date_like_heading?(text)
+    candidate = text.to_s.strip
+    candidate = candidate.sub(HEADING_PREFIX, "")
+
+    DATE_FORMATS.any? do |pattern, _format|
+      candidate.match?(pattern)
+    end
+  end
+
 
   def parse_date_heading(text)
     candidate = text.to_s.strip

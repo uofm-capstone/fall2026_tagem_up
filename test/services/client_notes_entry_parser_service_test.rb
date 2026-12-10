@@ -259,19 +259,61 @@ class ClientNotesEntryParserServiceTest < ActiveSupport::TestCase
     ], entries.map { |entry| entry[:date] }
   end
 
-  test "retains invalid date headings as ordinary content" do
+
+  test "does not attribute invalid dated content to previous meeting" do
     entries = parse([
       "9/22/2026",
+      "Discussed deployment.",
       "2/30/2026",
-      "Discussed deployment."
+      "Reviewed permissions."
+    ])
+
+    assert_equal 1, entries.size
+    assert_equal "Discussed deployment.", entries.first[:content]
+    assert_equal 2, entries.first[:end_position]
+  end
+
+  test "resumes grouping after an invalid date heading" do
+    entries = parse([
+      "9/22/2026",
+      "Discussed deployment.",
+      "2/30/2026",
+      "Unassigned meeting content.",
+      "10/1/2026",
+      "Reviewed permissions."
+    ])
+
+    assert_equal 2, entries.size
+    assert_equal "Discussed deployment.", entries.first[:content]
+    assert_equal "Reviewed permissions.", entries.last[:content]
+    assert_equal 5, entries.last[:start_position]
+  end
+
+  test "recognizes prefixed invalid date headings as boundaries" do
+    entries = parse([
+      "9/22/2026",
+      "Discussed deployment.",
+      "Meeting Notes: 2/30/2026",
+      "Unassigned content."
+    ])
+
+    assert_equal 1, entries.size
+    assert_equal "Discussed deployment.", entries.first[:content]
+  end
+
+  test "retains embedded invalid dates within ordinary content" do
+    entries = parse([
+      "9/22/2026",
+      "The incorrectly scheduled date was 2/30/2026."
     ])
 
     assert_equal 1, entries.size
     assert_equal(
-      "2/30/2026\nDiscussed deployment.",
+      "The incorrectly scheduled date was 2/30/2026.",
       entries.first[:content]
     )
   end
+
 
   test "produces consistent results when parsed repeatedly" do
     parser = ClientNotesEntryParserService.new([
