@@ -37,7 +37,20 @@
 
   <div class="mb-3">
     <%= form.label :github_token, class: "form-label" %>
-    <%= form.password_field :github_token, value: "", class: "form-control", placeholder: "Leave blank to keep current token", autocomplete: "new-password" %>
+    <%= form.password_field :github_token, value: "", class: "form-control", placeholder: "Enter a new GitHub token", autocomplete: "new-password" %>
+
+    <% if team.persisted? %>
+      <div class="form-text">
+        Leave blank to keep the current token.
+      </div>
+
+      <% if team.github_token.present? %>
+        <div class="form-check mt-2">
+          <%= check_box_tag "team[remove_github_token]", "1", false, class: "form-check-input", id: "remove_token_#{team.id}" %>
+          <%= label_tag "remove_token_#{team.id}", "Remove existing GitHub token", class: "form-check-label" %>
+        </div>
+      <% end %>
+    <% end %>
   </div>
 
   <% if !team.nil? %>

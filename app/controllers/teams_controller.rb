@@ -74,19 +74,26 @@ class TeamsController < ApplicationController
   end
   
   def update
-  attributes = team_params
-  attributes.delete(:github_token) if attributes[:github_token].blank?
-  if @team.update(attributes)
+    authorize! :update, @team
+    attributes = team_params
+
+    # Only remove the token if the user requests it
+    if params[:team][:remove_github_token] == "1"
+      attributes[:github_token] = nil
+    elsif attributes[:github_token].blank?
+      attributes.delete(:github_token)
+    end
+
+    if @team.update(attributes)
       redirect_to teams_path, notice: 'Team was successfully updated.'
     else
       @current_semester = session[:last_viewed_semester_id]
       @students = Student.where.not(id: @team.student_ids)
-      # Re-render the whole index so the modal + errors appear like "new"
       @teams = Team.all
       render :index, status: :unprocessable_entity
     end
   end
-
+  
   def destroy
     @team = Team.find(params[:id])
     @team.destroy
