@@ -11,6 +11,12 @@
                 <%= f.collection_select :semester_id, @semesters, :id, :name_for_select, { label: "Semester" } %>
                 <%= f.text_area :description, rows: 3 %>
                 <%= f.password_field :github_token, label: "GitHub Token", value: "", placeholder: "Leave blank to keep current token", autocomplete: "new-password" %>
+                <% if @team.github_token.present? %>
+                  <div class="form-check mt-2">
+                    <%= check_box_tag "team[remove_github_token]", "1", false, class: "form-check-input" %>
+                    <%= label_tag "team_remove_github_token", "Remove existing GitHub token", class: "form-check-label" %>
+                  </div>
+                <% end %>
                 <%= f.submit class: "btn btn-primary mt-3" %>
               </div>
             <% end %>
