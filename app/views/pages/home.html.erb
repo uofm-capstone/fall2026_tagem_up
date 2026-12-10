@@ -1,31 +1,75 @@
 <!-- app/views/pages/home.html.erb -->
-<div class="container text-center mt-5">
-  <h1 class="display-4 fw-bold">Tool-Assisted Grading (TAG)</h1>
-  <p class="lead text-muted mt-3">
-    Automate, assist, and accelerate your grading process with intelligent feedback and streamlined evaluation tools.
-  </p>
+<div class="container py-5">
 
- <% if current_user.role == "admin" %>
-  <div class="mt-5">
-    <%= link_to "Get Started", semesters_path, class: "btn btn-primary btn-lg me-2" %>
-    <%# Legacy cleanup: removed non-functional "Learn More" button (href="#") to avoid dead-end UI in sponsor demos. %>
+  <div class="bg-light border rounded-3 text-center p-5 mb-5">
+    <p class="text-primary fw-bold mb-2">
+      WELCOME TO TAG
+    </p>
+
+    <h1 class="display-5 fw-bold text-dark">
+      Tool-Assisted Grading
+    </h1>
+
+    <p class="lead text-muted mx-auto mt-3" style="max-width: 700px;">
+      Simplify the grading process, track student progress,
+      and manage evaluations in one place.
+    </p>
+
+    <% if current_user.role == "admin" %>
+      <div class="mt-4">
+        <%= link_to "Get Started", semesters_path,
+            class: "btn btn-primary btn-lg px-4" %>
+      </div>
+    <% end %>
   </div>
-<% end %>
 
-  <hr class="my-5">
+  <div class="text-center mb-4">
+    <h2 class="fw-bold">What TAG Offers</h2>
+    <p class="text-muted">
+      Tools to support instructors and improve student evaluation.
+    </p>
+  </div>
 
-  <div class="row mt-4">
+  <div class="row g-4">
+
     <div class="col-md-4">
-      <h4>⚙️ Smart Automation</h4>
-      <p>Use intelligent grading scripts to evaluate student work efficiently.</p>
+      <div class="card h-100 shadow-sm">
+        <div class="card-body text-center p-4">
+          <i class="bi bi-gear text-primary fs-1"></i>
+          <h4 class="mt-3">Smart Automation</h4>
+          <p class="text-muted mb-0">
+            Reduce repetitive grading tasks and evaluate
+            student work more efficiently.
+          </p>
+        </div>
+      </div>
     </div>
+
     <div class="col-md-4">
-      <h4>📊 Insightful Feedback</h4>
-      <p>Provide consistent and meaningful feedback automatically.</p>
+      <div class="card h-100 shadow-sm">
+        <div class="card-body text-center p-4">
+          <i class="bi bi-bar-chart text-primary fs-1"></i>
+          <h4 class="mt-3">Insightful Feedback</h4>
+          <p class="text-muted mb-0">
+            Track student contributions and provide
+            consistent, meaningful feedback.
+          </p>
+        </div>
+      </div>
     </div>
+
     <div class="col-md-4">
-      <h4>💡 Instructor Control</h4>
-      <p>Keep human oversight at the center with manual review options.</p>
+      <div class="card h-100 shadow-sm">
+        <div class="card-body text-center p-4">
+          <i class="bi bi-person-check text-primary fs-1"></i>
+          <h4 class="mt-3">Instructor Control</h4>
+          <p class="text-muted mb-0">
+            Maintain control over evaluations through
+            manual review and instructor oversight.
+          </p>
+        </div>
+      </div>
     </div>
+
   </div>
 </div>
